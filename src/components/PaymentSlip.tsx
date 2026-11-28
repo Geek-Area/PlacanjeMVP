@@ -2,14 +2,17 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { PaymentData, FormType } from '@/types';
 import { parseAmountValue } from '@/utils/ipsGenerator';
+import { qrLogoProps } from '@/utils/qrLogo';
 
 interface PaymentSlipProps {
   data: PaymentData;
   qrString: string | null;
   formType?: FormType;
+  /** Optional logo (data URL) drawn in the center of the QR code. */
+  logo?: string | null;
 }
 
-const PaymentSlip: React.FC<PaymentSlipProps> = ({ data, qrString, formType = 'uplata' }) => {
+const PaymentSlip: React.FC<PaymentSlipProps> = ({ data, qrString, formType = 'uplata', logo }) => {
   const formatAccountDisplay = (account: string) => {
     if (!account) return '';
     const cleaned = account.replace(/[^0-9]/g, '');
@@ -31,7 +34,7 @@ const PaymentSlip: React.FC<PaymentSlipProps> = ({ data, qrString, formType = 'u
   const isPrenos = formType === 'prenos';
   const slipQRCode = qrString ? (
     <div className="slip-qr" data-payment-slip-qr="true">
-      <QRCodeSVG value={qrString} size={104} level="M" includeMargin={true} />
+      <QRCodeSVG value={qrString} size={104} {...qrLogoProps(logo, 104)} includeMargin={true} />
       <span>NBS IPS QR kod</span>
     </div>
   ) : null;
