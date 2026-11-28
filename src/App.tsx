@@ -17,6 +17,8 @@ import Footer from "@/components/Footer";
 import OrderTabs from "@/components/OrderTabs";
 import AutofillInput, { AutofillSuggestion } from "@/components/AutofillInput";
 import EmbedCodeDialog from "@/components/EmbedCodeDialog";
+import LogoUpload from "@/components/LogoUpload";
+import { loadQrLogo, saveQrLogo, qrLogoProps } from "@/utils/qrLogo";
 import { PaymentCodeHint, PaymentCodeInput } from "@/components/PaymentCodeHint";
 import { encodeSlipsData } from "@/utils/slipLink";
 import {
@@ -125,6 +127,10 @@ const App: React.FC = () => {
   };
 
   const [qrString, setQrString] = useState<string | null>(null);
+  const [qrLogo, setQrLogo] = useState<string | null>(() => loadQrLogo());
+  useEffect(() => {
+    saveQrLogo(qrLogo);
+  }, [qrLogo]);
   const [embedCode, setEmbedCode] = useState<string | null>(null);
   const [savedSlips, setSavedSlips] = useState<SavedSlip[]>(() => {
     try {
@@ -1161,7 +1167,7 @@ const App: React.FC = () => {
             />
           </div>
           <div className="bg-gray-50 rounded-xl p-4 flex justify-center">
-            <PaymentSlip data={formData} qrString={qrString} formType={formType} />
+            <PaymentSlip data={formData} qrString={qrString} formType={formType} logo={qrLogo} />
           </div>
         </div>
 
@@ -1314,7 +1320,7 @@ const App: React.FC = () => {
                   id="ips-qr-code"
                   value={qrString}
                   size={300}
-                  level="M"
+                  {...qrLogoProps(qrLogo, 300)}
                   includeMargin={true}
                 />
               ) : (
@@ -1326,6 +1332,8 @@ const App: React.FC = () => {
                 </div>
               )}
             </div>
+
+            <LogoUpload logo={qrLogo} onChange={setQrLogo} />
           </div>
         </div>
       </div>
@@ -1342,11 +1350,11 @@ const App: React.FC = () => {
             return (
               <React.Fragment key={index}>
                 <div id={`payment-slip-page-${index}`}>
-                  <PaymentSlip data={order.data} qrString={pageQrString} formType={order.formType} />
+                  <PaymentSlip data={order.data} qrString={pageQrString} formType={order.formType} logo={qrLogo} />
                 </div>
                 {pageQrString && (
                   <div id={`qr-code-page-${index}`}>
-                    <QRCodeSVG value={pageQrString} size={300} level="M" includeMargin={true} />
+                    <QRCodeSVG value={pageQrString} size={300} {...qrLogoProps(qrLogo, 300)} includeMargin={true} />
                   </div>
                 )}
               </React.Fragment>
