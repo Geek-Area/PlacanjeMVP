@@ -58,7 +58,7 @@ const link = await buildPaymentLink([
   "1234.56",               // 3 amount
   "Racun 2026-001",        // 4 purpose
   "97",                    // 5 model
-  "9712345678901"          // 6 reference
+  "182026001"              // 6 reference
 ]);`;
 
 const multiSlipJsExample = `// buildPaymentLink je iz JavaScript primera na dnu strane.
@@ -72,6 +72,10 @@ const embedExample = `<iframe src="https://placanje.rs/e#2.<kod>"
         title="Uplatnica — Plaćanje.rs" loading="lazy"></iframe>
 <!-- Opciono: podešava visinu okvira prema uplatnici -->
 <script src="https://placanje.rs/embed.js" async></script>`;
+
+const embedParamsExample = `<iframe src="https://placanje.rs/e#primalac=Moja+Firma+d.o.o.&racun=160000000012345678&iznos=1234.56&svrha=Racun+2026-001"
+        style="width:100%;max-width:720px;height:420px;border:0"
+        title="Uplatnica — Plaćanje.rs" loading="lazy"></iframe>`;
 
 const legacyExample = `const data = { rn: "Moja Firma d.o.o.", rac: "160000000012345678", am: "1234.56", pu: "Racun 2026-001" };
 const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
@@ -125,6 +129,11 @@ const ApiDocs: React.FC = () => (
           pa za kreiranje linka nije potreban server, baza podataka, niti API ključ.
           Link možete napraviti iz Google Apps Script-a, ili bilo kog jezika, i ubaciti ga u email.
         </p>
+        <p className="text-sm text-gray-500 mt-3">
+          Za AI agente i alate koji ne izvršavaju JavaScript: ista dokumentacija kao tekst je na{' '}
+          <a href="/api.md" className="text-blue-600 hover:underline font-mono">placanje.rs/api.md</a>{' '}
+          (uz <a href="/llms.txt" className="text-blue-600 hover:underline font-mono">/llms.txt</a>).
+        </p>
       </div>
 
       {/* Direct link */}
@@ -144,6 +153,10 @@ const ApiDocs: React.FC = () => (
             Račun može i u kratkom obliku sa crticama (<code>160-12345-78</code>).
           </li>
           <li>Nepoznati parametri (npr. <code>utm_source</code>) se ignorišu. Jedan ovakav link nosi jednu uplatnicu.</li>
+          <li>
+            Isti parametri rade i za ugradnju na sajt: <code>/e#primalac=…</code> (vidi{' '}
+            <a href="#embed" className="text-blue-600 hover:underline">Embed na sajtu</a>).
+          </li>
           <li>
             Pri otvaranju se link odmah pretvara u standardni <code>/s#2.&lt;kod&gt;</code>, pa primalac
             dalje deli uobičajen link.
@@ -249,6 +262,12 @@ const ApiDocs: React.FC = () => (
           „Ugradi na sajt“ na početnoj strani.
         </p>
         <CodeBlock>{embedExample}</CodeBlock>
+        <p className="text-sm text-gray-600 my-3">
+          Umesto koda mogu i parametri direktnog linka. Za razliku od <code>/s</code>, <code>/e</code> adresu ostavlja
+          kakva jeste (ne pretvara je u <code>2.&lt;kod&gt;</code>). I ovde koristite <code>#</code>: okvir sa{' '}
+          <code>?</code> u <code>src</code> šalje podatke serveru.
+        </p>
+        <CodeBlock>{embedParamsExample}</CodeBlock>
         <p className="text-xs text-gray-400 mt-3">
           Okvir ne čita ništa sa vaše stranice. Jedino što šalje nazad je visina sadržaja
           (poruka <code>placanje-embed:height</code>), koju koristi <code>embed.js</code>.

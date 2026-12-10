@@ -14,9 +14,13 @@
       // anywhere; the share page then turns them into a regular /s#2.… link.
       // If the link already has a fragment (e.g. /s?fbclid=…#2.…), the fragment wins
       // and the query is dropped.
-      if (location.pathname.replace(/\/+$/, '') === '/s' && location.search.length > 1) {
-        history.replaceState(null, '', '/s' + (location.hash.length > 1 ? location.hash : '#' + location.search.slice(1)));
-      }
+      // Same for the embed (/e?primalac=…), which then shows the slip as is.
+      (function () {
+        var path = location.pathname.replace(/\/+$/, '');
+        if ((path === '/s' || path === '/e') && location.search.length > 1) {
+          history.replaceState(null, '', path + (location.hash.length > 1 ? location.hash : '#' + location.search.slice(1)));
+        }
+      })();
     </script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZGGJ3SWLDF"></script>
@@ -27,9 +31,18 @@
       gtag('config', 'G-ZGGJ3SWLDF');
     </script>
     <title>Placanje.RS</title>
+    <!-- Plain-text API reference for tools and AI agents that do not run JavaScript. -->
+    <link rel="alternate" type="text/markdown" href="/api.md" title="Placanje.rs payment link API" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown only to clients that do not run JavaScript (crawlers, AI agents); React replaces it. -->
+      <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+        Placanje.RS: payment slips with an NBS IPS QR code, shared by link. This page needs JavaScript.
+        Developers and AI agents: the payment link API is documented as plain text at
+        https://placanje.rs/api.md (index: https://placanje.rs/llms.txt).
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
