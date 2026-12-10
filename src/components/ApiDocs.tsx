@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Code2, Link2, KeyRound, FileCode2, AppWindow } from 'lucide-react';
+import { ArrowLeft, Code2, Link2, KeyRound, FileCode2, AppWindow, MousePointerClick } from 'lucide-react';
 import Footer from '@/components/Footer';
 // Raw import keeps this page and the downloadable file as a single source of truth.
 import appsScriptExample from '../../docs/apps-script-example.gs?raw';
 
 interface FieldRow {
   key: string;
+  param: string;
   name: string;
   required: boolean;
   note: string;
@@ -14,23 +15,29 @@ interface FieldRow {
 
 // Listed in v2 order: the row index is the field's position in the v2 value array.
 const FIELDS: FieldRow[] = [
-  { key: 'rn', name: 'receiverName', required: true, note: 'Naziv primaoca' },
-  { key: 'rac', name: 'receiverAccount', required: true, note: 'Račun primaoca — 18 cifara (sa ili bez crtica)' },
-  { key: 'am', name: 'amount', required: true, note: 'Iznos, npr. "1234.56" ili "1.234,56"' },
-  { key: 'pu', name: 'purpose', required: false, note: 'Svrha plaćanja' },
-  { key: 'mo', name: 'model', required: false, note: 'Model poziva na broj (npr. 97)' },
-  { key: 're', name: 'reference', required: false, note: 'Poziv na broj (odobrenje)' },
-  { key: 'sf', name: 'paymentCode', required: false, note: 'Šifra plaćanja, tri cifre (prazno = 189); spisak: placanje.rs/sifre-placanja' },
-  { key: 'ra', name: 'receiverAddress', required: false, note: 'Adresa primaoca' },
-  { key: 'rc', name: 'receiverCity', required: false, note: 'Mesto primaoca' },
-  { key: 'pn', name: 'payerName', required: false, note: 'Uplatilac' },
-  { key: 'pa', name: 'payerAddress', required: false, note: 'Adresa uplatioca' },
-  { key: 'pc', name: 'payerCity', required: false, note: 'Mesto uplatioca' },
-  { key: 'pac', name: 'payerAccount', required: false, note: 'Račun uplatioca (nalog za prenos)' },
-  { key: 'dm', name: 'debitModel', required: false, note: 'Model — zaduženje (nalog za prenos)' },
-  { key: 'dr', name: 'debitReference', required: false, note: 'Poziv na broj — zaduženje (nalog za prenos)' },
-  { key: 'cur', name: 'currency', required: false, note: 'Valuta (prazno = RSD)' },
+  { key: 'rn', param: 'primalac', name: 'receiverName', required: true, note: 'Naziv primaoca' },
+  { key: 'rac', param: 'racun', name: 'receiverAccount', required: true, note: 'Račun primaoca — 18 cifara (sa ili bez crtica)' },
+  { key: 'am', param: 'iznos', name: 'amount', required: true, note: 'Iznos, npr. "1234.56" ili "1.234,56"' },
+  { key: 'pu', param: 'svrha', name: 'purpose', required: false, note: 'Svrha plaćanja' },
+  { key: 'mo', param: 'model', name: 'model', required: false, note: 'Model poziva na broj (npr. 97)' },
+  { key: 're', param: 'poziv', name: 'reference', required: false, note: 'Poziv na broj (odobrenje)' },
+  { key: 'sf', param: 'sifra', name: 'paymentCode', required: false, note: 'Šifra plaćanja, tri cifre (prazno = 189); spisak: placanje.rs/sifre-placanja' },
+  { key: 'ra', param: 'adresa', name: 'receiverAddress', required: false, note: 'Adresa primaoca' },
+  { key: 'rc', param: 'mesto', name: 'receiverCity', required: false, note: 'Mesto primaoca' },
+  { key: 'pn', param: 'platilac', name: 'payerName', required: false, note: 'Uplatilac' },
+  { key: 'pa', param: 'adresa_platioca', name: 'payerAddress', required: false, note: 'Adresa uplatioca' },
+  { key: 'pc', param: 'mesto_platioca', name: 'payerCity', required: false, note: 'Mesto uplatioca' },
+  { key: 'pac', param: 'racun_platioca', name: 'payerAccount', required: false, note: 'Račun uplatioca (nalog za prenos)' },
+  { key: 'dm', param: 'model_zaduzenja', name: 'debitModel', required: false, note: 'Model — zaduženje (nalog za prenos)' },
+  { key: 'dr', param: 'poziv_zaduzenja', name: 'debitReference', required: false, note: 'Poziv na broj — zaduženje (nalog za prenos)' },
+  { key: 'cur', param: 'valuta', name: 'currency', required: false, note: 'Valuta (prazno = RSD)' },
 ];
+
+const directHashExample = `https://placanje.rs/s#primalac=Moja+Firma+d.o.o.&racun=160000000012345678&iznos=1234.56&svrha=Racun+2026-001`;
+
+const directQueryExample = `https://placanje.rs/s?primalac=Moja+Firma+d.o.o.&racun=160000000012345678&iznos=1234.56&svrha=Racun+2026-001`;
+
+const spreadsheetExample = `="https://placanje.rs/s#primalac=" & ENCODEURL(A2) & "&racun=" & B2 & "&iznos=" & C2 & "&svrha=" & ENCODEURL(D2)`;
 
 const jsExample = `// Radi u pregledaču i u Node.js 18+ (ugrađen CompressionStream, bez biblioteka).
 async function buildPaymentLink(slips) {
@@ -120,6 +127,42 @@ const ApiDocs: React.FC = () => (
         </p>
       </div>
 
+      {/* Direct link */}
+      <Section icon={<MousePointerClick size={22} />} title="Direktan link (bez kodiranja)">
+        <p className="text-sm text-gray-600 mb-3">
+          Ako ne možete da kompresujete podatke (Excel, Google Sheets, Zapier, šablon mejla ili SMS-a, ručno kucanje),
+          polja možete poslati i kao obične parametre, sa imenima iz kolone „Parametar“ u tabeli ispod:
+        </p>
+        <CodeBlock>{directHashExample}</CodeBlock>
+        <ul className="text-sm text-gray-600 list-disc list-inside space-y-1 my-3">
+          <li>
+            Vrednosti se pišu kao u svakom URL-u: razmak kao <code>+</code> ili <code>%20</code>, a ostali posebni znaci
+            (i ćirilica) URL-enkodirano, npr. funkcijom <code>ENCODEURL</code> ili <code>encodeURIComponent</code>.
+          </li>
+          <li>
+            Nalog za prenos: dodajte <code>tip=prenos</code> (podrazumevano je <code>tip=uplata</code>).
+            Račun može i u kratkom obliku sa crticama (<code>160-12345-78</code>).
+          </li>
+          <li>Nepoznati parametri (npr. <code>utm_source</code>) se ignorišu. Jedan ovakav link nosi jednu uplatnicu.</li>
+          <li>
+            Pri otvaranju se link odmah pretvara u standardni <code>/s#2.&lt;kod&gt;</code>, pa primalac
+            dalje deli uobičajen link.
+          </li>
+        </ul>
+        <p className="text-sm text-gray-600 mb-3">
+          Parametri mogu da stoje i posle <code>?</code> umesto posle <code>#</code>:
+        </p>
+        <CodeBlock>{directQueryExample}</CodeBlock>
+        <p className="text-sm text-gray-600 my-3">
+          Preporučujemo <code>#</code>: sve posle <code>#</code> ostaje u pregledaču. Kod <code>?</code> podaci stižu do
+          servera i mogu ostati u njegovim logovima; u analitiku ne ulaze, jer ih stranica pre toga premešta iza <code>#</code>.
+        </p>
+        <p className="text-sm text-gray-600 mb-3">
+          Primer formule za Excel ili Google Sheets (naziv u A, račun u B, iznos u C, svrha u D):
+        </p>
+        <CodeBlock>{spreadsheetExample}</CodeBlock>
+      </Section>
+
       {/* How it works */}
       <Section icon={<Link2 size={22} />} title="Format linka">
         <p className="text-sm text-gray-600 mb-3">
@@ -150,6 +193,7 @@ const ApiDocs: React.FC = () => (
               <tr className="text-gray-500 border-b border-gray-200">
                 <th className="py-2 pr-4 font-semibold">#</th>
                 <th className="py-2 pr-4 font-semibold">Polje</th>
+                <th className="py-2 pr-4 font-semibold">Parametar</th>
                 <th className="py-2 pr-4 font-semibold">v1 ključ</th>
                 <th className="py-2 pr-4 font-semibold">Obavezno</th>
                 <th className="py-2 font-semibold">Opis</th>
@@ -160,6 +204,7 @@ const ApiDocs: React.FC = () => (
                 <tr key={f.key} className="border-b border-gray-100">
                   <td className="py-2 pr-4 font-mono text-gray-400">{index + 1}</td>
                   <td className="py-2 pr-4 font-mono text-gray-700">{f.name}</td>
+                  <td className="py-2 pr-4 font-mono text-green-700">{f.param}</td>
                   <td className="py-2 pr-4 font-mono text-blue-700">{f.key}</td>
                   <td className="py-2 pr-4">
                     {f.required ? (
@@ -175,8 +220,8 @@ const ApiDocs: React.FC = () => (
           </table>
         </div>
         <p className="text-xs text-gray-400 mt-3">
-          Redosled je deo formata i neće se menjati — nova polja se dodaju samo na kraj.
-          Kolona „v1 ključ“ važi za stari format (vidi dole).
+          Redosled i imena su deo formata i neće se menjati — nova polja se dodaju samo na kraj.
+          Kolona „Parametar“ važi za direktan link (vidi gore), a „v1 ključ“ za stari format (vidi dole).
         </p>
       </Section>
 

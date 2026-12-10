@@ -8,6 +8,16 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="google-site-verification" content="xJlnT1iY9qZ7Sl6W0DYm7Um5ePnNVFSwQwSR7meP0FM" />
+    <script>
+      // A hand-made payment link may carry its fields in the query (/s?primalac=…&iznos=…).
+      // Move them into the fragment before any analytics runs, so they are not reported
+      // anywhere; the share page then turns them into a regular /s#2.… link.
+      // If the link already has a fragment (e.g. /s?fbclid=…#2.…), the fragment wins
+      // and the query is dropped.
+      if (location.pathname.replace(/\/+$/, '') === '/s' && location.search.length > 1) {
+        history.replaceState(null, '', '/s' + (location.hash.length > 1 ? location.hash : '#' + location.search.slice(1)));
+      }
+    </script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZGGJ3SWLDF"></script>
     <script>
