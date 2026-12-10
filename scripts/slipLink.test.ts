@@ -2,7 +2,7 @@
 // Run with: npm test   (Node 22.6+, uses built-in type stripping — no test framework needed)
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
-import { encodeSlipsData, decodeSlipsData, V2_FIELD_ORDER } from '../src/utils/slipLink.ts';
+import { encodeSlipsData, decodeSlipsData, isParamsFragment, V2_FIELD_ORDER } from '../src/utils/slipLink.ts';
 
 const base = { payerName:'', payerAddress:'', payerCity:'', payerAccount:'', purpose:'', receiverName:'', receiverAddress:'',
   receiverCity:'', receiverAccount:'', paymentCode:'189', currency:'RSD', amount:'', model:'', reference:'', debitModel:'', debitReference:'' };
@@ -97,6 +97,50 @@ await test('decompression bomb is rejected', async () => {
   const enc = '2.' + b64u(bomb);
   console.log(`   bomb fragment ${enc.length} chars`);
   assert.equal(await decodeSlipsData(enc), null);
+});
+
+// ---- readable parameters (/s#primalac=…&iznos=…) ----
+
+await test('readable parameters decode to one uplata with defaults', async () => {
+  const [slip, ...rest] = (await decodeSlipsData('#primalac=Moja+Firma%20d.o.o.&racun=160000000012345678&iznos=1.234,56&svrha=Ra%C4%8Dun'))!;
+  assert.equal(rest.length, 0);
+  assert.deepEqual(slip, { formType: 'uplata', data: { ...base, receiverName: 'Moja Firma d.o.o.', receiverAccount: '160000000012345678',
+    amount: '1.234,56', purpose: 'Račun' } });
+});
+
+await test('readable parameters: prenos, Cyrillic, every field', async () => {
+  const p = prenos.data;
+  const q = new URLSearchParams({ tip: 'prenos', primalac: p.receiverName, adresa: p.receiverAddress, mesto: p.receiverCity,
+    racun: p.receiverAccount, iznos: p.amount, svrha: p.purpose, model: p.model, poziv: p.reference, sifra: p.paymentCode,
+    valuta: p.currency, platilac: p.payerName, adresa_platioca: p.payerAddress, mesto_platioca: p.payerCity,
+    racun_platioca: p.payerAccount, model_zaduzenja: p.debitModel, poziv_zaduzenja: p.debitReference }).toString();
+  assert.deepEqual(await decodeSlipsData(q), [prenos]);
+});
+
+await test('readable parameters: short/dashed account is padded, unknown params and case are tolerated', async () => {
+  const [slip] = (await decodeSlipsData('utm_source=mail&Primalac=A&racun=160-12345-78&iznos=10&primalac=B'))!;
+  assert.equal(slip.data.receiverName, 'A'); // first occurrence wins
+  assert.equal(slip.data.receiverAccount, '160000000001234578');
+});
+
+await test('readable parameters re-encode to an equivalent v2 link', async () => {
+  const decoded = (await decodeSlipsData('#primalac=EPS&racun=160000000012345678&iznos=1000'))!;
+  const v2 = await encodeSlipsData(decoded);
+  assert.ok(v2.startsWith('2.'));
+  assert.deepEqual(await decodeSlipsData(v2), decoded);
+});
+
+await test('readable parameters: invalid forms resolve to null', async () => {
+  for (const f of ['#tip=nesto&primalac=A', '#tip=prenos', '#utm_source=x', '#primalac=&iznos=', '#fbclid=abc'])
+    assert.equal(await decodeSlipsData(f), null, `expected null for ${f}`);
+});
+
+await test('v1 links with base64 padding are not mistaken for parameters', async () => {
+  const v1 = Buffer.from(JSON.stringify({ rn: 'A', rac: '160000000012345678', am: '1' })).toString('base64url') + '==';
+  assert.equal(isParamsFragment(v1), false);
+  const [slip] = (await decodeSlipsData(v1))!;
+  assert.equal(slip.data.receiverName, 'A');
+  assert.equal(isParamsFragment('#2.abc=def'), false);
 });
 
 console.log(`\n${passed} tests passed`);

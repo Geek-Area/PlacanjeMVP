@@ -61,6 +61,7 @@ npm run preview
 | `/` | Forma za kreiranje uplatnica, QR kod, istorija, deljenje i preuzimanje |
 | `/s#<kod>` | Prikaz podeljene uplatnice (ili više njih) iz linka |
 | `/e#<kod>` | Ista uplatnica bez okvira stranice, za `<iframe>` na drugim sajtovima (jedina ruta koju drugi sajtovi smeju da uokvire); `/embed.js` podešava visinu okvira |
+| `/s#primalac=…&iznos=…` ili `/s?…` | Direktan link sa čitljivim parametrima; odmah se pretvara u `/s#2.<kod>` |
 | `/share/:id` | Stari Supabase linkovi — prikazuju poruku da link nije važeći |
 | `/api` | Dokumentacija formata linka za integracije |
 
@@ -78,6 +79,11 @@ https://placanje.rs/s#2.<base64url(DEFLATE(JSON))>
 
 Link je 25–45% kraći od starog formata za jednu uplatnicu, a 55–90% za više njih.
 **Stari (v1) linkovi** — base64url nekompresovanog JSON-a sa skraćenim ključevima (`{ "rn": ..., "rac": ... }`, odnosno `{ "L": [...] }`) — i dalje se otvaraju.
+
+**Direktan link** — za alate koji ne mogu da kompresuju (Excel, Zapier, šabloni mejla): `/s#primalac=…&racun=…&iznos=…&svrha=…`
+(`tip=prenos` za nalog za prenos). Prihvata i `?` umesto `#`; inline skript u [`index.html`](index.html) premešta query iza `#`
+pre analitike, ali query ipak stiže u Vercel logove, pa se preporučuje `#`. Stranica [`ShareView`](src/components/ShareView.tsx)
+takav link odmah zamenjuje standardnim v2 linkom. Imena parametara (`PARAM_TO_FIELD`) su takođe javni format — samo se dodaju.
 
 Redosled polja (`V2_FIELD_ORDER`) i v1 ključevi su u [`src/utils/slipLink.ts`](src/utils/slipLink.ts) i na stranici `/api`.
 **Isti redosled postoji i u [`docs/apps-script-example.gs`](docs/apps-script-example.gs) — to je javni format: polja se ne preuređuju niti preimenuju, samo se dodaju na kraj**, inače postojeći linkovi i integracije prestaju da rade.

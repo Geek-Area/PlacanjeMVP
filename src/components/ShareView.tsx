@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import PaymentSlip from '@/components/PaymentSlip';
 import Footer from '@/components/Footer';
 import OrderTabs from '@/components/OrderTabs';
-import { decodeSlipsData, DecodedSlip } from '@/utils/slipLink';
+import { decodeSlipsData, encodeSlipsData, isParamsFragment, DecodedSlip } from '@/utils/slipLink';
 import { generateIPSString } from '@/utils/ipsGenerator';
 import { sanitizeFilename, captureSlipElementToPngBlob, downloadBlob } from '@/utils/downloadHelpers';
 import { AlertCircle, Download, Loader2 } from 'lucide-react';
@@ -18,12 +18,20 @@ const ShareView: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const decode = () => {
-      decodeSlipsData(window.location.hash).then((decoded) => {
+    const decode = async () => {
+      const { hash } = window.location;
+      const decoded = await decodeSlipsData(hash);
+      if (cancelled) return;
+      // A hand-made link (`#primalac=…&iznos=…`) is replaced by the regular v2 link,
+      // so what gets copied and shared from here is always the standard format.
+      // replaceState does not fire hashchange, so this cannot loop.
+      if (decoded && isParamsFragment(hash)) {
+        const encoded = await encodeSlipsData(decoded);
         if (cancelled) return;
-        setOrders(decoded);
-        setActiveIndex(0);
-      });
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}#${encoded}`);
+      }
+      setOrders(decoded);
+      setActiveIndex(0);
     };
     decode();
     // Another link pasted into the address bar only changes the fragment.

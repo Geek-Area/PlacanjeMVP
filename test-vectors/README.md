@@ -24,6 +24,17 @@ The format is described on [placanje.rs/api](https://placanje.rs/api).
   and GZIP-compressed v2 links (Apps Script). Each must decode to `slips`.
 - `invalid[]` — fragments that must decode to "no slips" (`null`), never to an error.
 
+## `param-links.json` — readable-parameter links (`/s#primalac=…&iznos=…`)
+
+An input-only format for tools that cannot compress (spreadsheets, no-code tools, mail templates).
+placanje.rs turns it into a v2 link as soon as it opens. The same parameters work after `?`.
+
+- `params` — parameter name → field; `typeParam` — `tip` (`uplata`/`prenos`, default `uplata`).
+- `cases[]` — `params` (a query string) and the one slip it decodes to (`slips`). An empty value
+  means the field is not set; account numbers are padded with zeros to 18 digits; the first of
+  repeated parameters wins; names are case-insensitive; unknown parameters are ignored.
+- `invalid[]` — parameters that must decode to "no slips" (`null`).
+
 ## `ips-qr.json` — NBS IPS QR string (`K:PR`)
 
 `cases[]` — a slip's `data` and the QR string placanje.rs builds from it. `qr: null` means the slip

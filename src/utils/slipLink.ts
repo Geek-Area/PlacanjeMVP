@@ -1,4 +1,6 @@
 import type { PaymentData, FormType } from '@/types';
+// Relative import with extension so the Node test scripts can load this module too.
+import { formatBankAccount } from './ipsGenerator.ts';
 
 /**
  * Stateless payment-link codec.
@@ -19,9 +21,14 @@ import type { PaymentData, FormType } from '@/types';
  *   object or `{ L: [...] }`. Links already in circulation and simple integrations
  *   keep working; the app no longer creates them.
  *
- * IMPORTANT: the v1 key map and the v2 field order are public formats, mirrored in
- * `docs/apps-script-example.gs` and on the /api page. Never reorder or rename —
- * only append.
+ * A third, input-only form lets anyone build a link by hand or in a spreadsheet:
+ * readable parameters such as `/s#primalac=…&racun=…&iznos=…` (or `/s?…`, which
+ * index.html moves into the fragment before analytics runs). It carries one slip;
+ * the share page turns it into a v2 link straight away (see ShareView).
+ *
+ * IMPORTANT: the v1 key map, the v2 field order and the parameter names are public
+ * formats, mirrored in `docs/apps-script-example.gs`, `test-vectors/` and on the
+ * /api page. Never reorder or rename — only append.
  */
 
 // Full PaymentData field -> short key used in v1 JSON.
@@ -232,6 +239,74 @@ const decodeV1 = (encoded: string): DecodedSlip[] | null => {
   return [parseCompact(parsed as Record<string, unknown>)];
 };
 
+// ---- readable parameters (input only) ----
+
+// Parameter name -> field. Public format: only append.
+export const PARAM_TO_FIELD: Record<string, keyof PaymentData> = {
+  primalac: 'receiverName',
+  racun: 'receiverAccount',
+  iznos: 'amount',
+  svrha: 'purpose',
+  model: 'model',
+  poziv: 'reference',
+  sifra: 'paymentCode',
+  valuta: 'currency',
+  adresa: 'receiverAddress',
+  mesto: 'receiverCity',
+  platilac: 'payerName',
+  adresa_platioca: 'payerAddress',
+  mesto_platioca: 'payerCity',
+  racun_platioca: 'payerAccount',
+  model_zaduzenja: 'debitModel',
+  poziv_zaduzenja: 'debitReference',
+};
+
+// Form type parameter: `uplata` (default) or `prenos`.
+const PARAM_TYPE_KEY = 'tip';
+
+const readParams = (raw: string): Map<string, string> => {
+  // First occurrence of each name wins; names are case-insensitive.
+  const params = new Map<string, string>();
+  for (const [key, value] of new URLSearchParams(raw)) {
+    const name = key.trim().toLowerCase();
+    if (!params.has(name)) params.set(name, value.trim());
+  }
+  return params;
+};
+
+/**
+ * True when a fragment (with or without a leading `#`) is the readable-parameter
+ * form rather than a v1/v2 code. v2 starts with `2.` and v1 is base64 of `{"…`
+ * (`eyJ…`), so neither can contain one of the parameter names as a key.
+ */
+export const isParamsFragment = (fragment: string): boolean => {
+  const raw = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  if (!raw || raw.startsWith(V2_PREFIX) || !raw.includes('=')) return false;
+  const params = readParams(raw);
+  return params.has(PARAM_TYPE_KEY) || Object.keys(PARAM_TO_FIELD).some((name) => params.has(name));
+};
+
+const decodeParams = (raw: string): DecodedSlip | null => {
+  if (raw.length > MAX_V2_FRAGMENT_LENGTH) return null;
+  const params = readParams(raw);
+
+  const type = (params.get(PARAM_TYPE_KEY) ?? '').toLowerCase();
+  if (type !== '' && type !== 'uplata' && type !== 'prenos') return null;
+
+  const data = emptyPaymentData();
+  let found = false;
+  for (const [name, field] of Object.entries(PARAM_TO_FIELD)) {
+    const value = params.get(name);
+    if (!value) continue;
+    found = true;
+    // Accept the short and dashed forms people write (160-12345-78) and store the 18 digits.
+    data[field] = field === 'receiverAccount' || field === 'payerAccount' ? formatBankAccount(value) || value : value;
+  }
+  if (!found) return null;
+
+  return { data, formType: type === 'prenos' ? 'prenos' : 'uplata' };
+};
+
 // ---- public API ----
 
 /**
@@ -245,15 +320,20 @@ export const encodeSlipsData = async (orders: SlipOrder[]): Promise<string> => {
 
 /**
  * Decode a fragment (with or without a leading `#`) back into one or more
- * payment slips. Understands v2 and legacy v1 links. Resolves to null on any
- * malformed input — never rejects.
+ * payment slips. Understands v2, legacy v1 and readable-parameter links.
+ * Resolves to null on any malformed input — never rejects.
  */
 export const decodeSlipsData = async (fragment: string): Promise<DecodedSlip[] | null> => {
   const raw = fragment.startsWith('#') ? fragment.slice(1) : fragment;
   if (!raw) return null;
 
   try {
-    return raw.startsWith(V2_PREFIX) ? await decodeV2(raw.slice(V2_PREFIX.length)) : decodeV1(raw);
+    if (raw.startsWith(V2_PREFIX)) return await decodeV2(raw.slice(V2_PREFIX.length));
+    if (isParamsFragment(raw)) {
+      const slip = decodeParams(raw);
+      return slip ? [slip] : null;
+    }
+    return decodeV1(raw);
   } catch {
     return null;
   }
