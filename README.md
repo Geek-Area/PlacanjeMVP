@@ -64,6 +64,7 @@ npm run preview
 | `/s#primalac=…&iznos=…` ili `/s?…` | Direktan link sa čitljivim parametrima; odmah se pretvara u `/s#2.<kod>` |
 | `/share/:id` | Stari Supabase linkovi — prikazuju poruku da link nije važeći |
 | `/api` | Dokumentacija formata linka za integracije |
+| `/api.md`, `/llms.txt` | Ista dokumentacija kao statičan tekst, za AI agente i alate bez JavaScript-a ([`public/api.md`](public/api.md)) |
 
 ## Format linka
 
@@ -83,9 +84,9 @@ Link je 25–45% kraći od starog formata za jednu uplatnicu, a 55–90% za viš
 **Direktan link** — za alate koji ne mogu da kompresuju (Excel, Zapier, šabloni mejla): `/s#primalac=…&racun=…&iznos=…&svrha=…`
 (`tip=prenos` za nalog za prenos). Prihvata i `?` umesto `#`; inline skript u [`index.html`](index.html) premešta query iza `#`
 pre analitike, ali query ipak stiže u Vercel logove, pa se preporučuje `#`. Stranica [`ShareView`](src/components/ShareView.tsx)
-takav link odmah zamenjuje standardnim v2 linkom. Imena parametara (`PARAM_TO_FIELD`) su takođe javni format — samo se dodaju.
+takav link odmah zamenjuje standardnim v2 linkom. Isti parametri rade i na `/e` (embed), gde se adresa ne menja. Imena parametara (`PARAM_TO_FIELD`) su takođe javni format — samo se dodaju.
 
-Redosled polja (`V2_FIELD_ORDER`) i v1 ključevi su u [`src/utils/slipLink.ts`](src/utils/slipLink.ts) i na stranici `/api`.
+Redosled polja (`V2_FIELD_ORDER`) i v1 ključevi su u [`src/utils/slipLink.ts`](src/utils/slipLink.ts), na stranici `/api` i u [`public/api.md`](public/api.md) (tekstualna verzija za agente; menja se zajedno sa `/api`, a `npm test` proverava njenu tabelu polja).
 **Isti redosled postoji i u [`docs/apps-script-example.gs`](docs/apps-script-example.gs) — to je javni format: polja se ne preuređuju niti preimenuju, samo se dodaju na kraj**, inače postojeći linkovi i integracije prestaju da rade.
 
 Testovi za kodiranje linkova i QR kod (Node 22.6+):

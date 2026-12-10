@@ -1,0 +1,16 @@
+# Placanje.rs
+
+> Free web app that shows Serbian payment slips (uplatnica, nalog za prenos) with an NBS IPS QR code
+> for mobile banking. A link carries all the slip data itself: no server API, account or API key.
+> Links can be built by hand (readable parameters), in code (compressed v2 format), or embedded
+> on a web page in an iframe.
+
+## Docs
+
+- [Payment link API](https://placanje.rs/api.md): every link format, all fields, examples in JavaScript, Python, spreadsheets and HTML, validation rules and test vectors
+- [Payment codes](https://placanje.rs/sifre-placanja): list of šifre plaćanja (payment codes)
+
+## Optional
+
+- [Test vectors](https://github.com/Geek-Area/PlacanjeMVP/tree/main/test-vectors): shared inputs and expected outputs for links and the QR string
+- [Source code](https://github.com/Geek-Area/PlacanjeMVP)

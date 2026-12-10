@@ -123,7 +123,7 @@ function sendInvoiceEmail() {
     purpose: 'Racun 2026-001',
     paymentCode: '189',
     model: '97',
-    reference: '9712345678901' // kompletna referenca sa kontrolnim ciframa
+    reference: '182026001' // kompletna referenca sa kontrolnim ciframa
   });
 
   GmailApp.sendEmail(

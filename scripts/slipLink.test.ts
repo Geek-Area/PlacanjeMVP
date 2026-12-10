@@ -1,8 +1,9 @@
 // Round-trip and compatibility tests for the payment-link codec (src/utils/slipLink.ts).
 // Run with: npm test   (Node 22.6+, uses built-in type stripping — no test framework needed)
+import fs from 'node:fs';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
-import { encodeSlipsData, decodeSlipsData, isParamsFragment, V2_FIELD_ORDER } from '../src/utils/slipLink.ts';
+import { encodeSlipsData, decodeSlipsData, isParamsFragment, V2_FIELD_ORDER, PARAM_TO_FIELD } from '../src/utils/slipLink.ts';
 
 const base = { payerName:'', payerAddress:'', payerCity:'', payerAccount:'', purpose:'', receiverName:'', receiverAddress:'',
   receiverCity:'', receiverAccount:'', paymentCode:'189', currency:'RSD', amount:'', model:'', reference:'', debitModel:'', debitReference:'' };
@@ -141,6 +142,23 @@ await test('v1 links with base64 padding are not mistaken for parameters', async
   const [slip] = (await decodeSlipsData(v1))!;
   assert.equal(slip.data.receiverName, 'A');
   assert.equal(isParamsFragment('#2.abc=def'), false);
+});
+
+// ---- public/api.md (plain-text docs for agents) must match the code ----
+
+await test('public/api.md field table matches V2_FIELD_ORDER and the parameter names', async () => {
+  const md = fs.readFileSync(new URL('../public/api.md', import.meta.url), 'utf8');
+  const rows = [...md.matchAll(/^\| (\d+) \| `(\w+)` \| `(\w+)` \| `(\w+)` \|/gm)]
+    .map(([, n, field, param, v1]) => ({ n: Number(n), field, param, v1 }));
+  assert.deepEqual(rows.map((r) => r.field), V2_FIELD_ORDER);
+  assert.deepEqual(rows.map((r) => r.n), V2_FIELD_ORDER.map((_, i) => i + 1));
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.param, r.field])), PARAM_TO_FIELD);
+  // Each documented v1 key must decode into the field on its row.
+  for (const { field, v1 } of rows) {
+    const enc = Buffer.from(JSON.stringify({ [v1]: 'x' })).toString('base64url');
+    const [slip] = (await decodeSlipsData(enc))!;
+    assert.equal(slip.data[field as keyof typeof slip.data], 'x', `v1 key ${v1}`);
+  }
 });
 
 console.log(`\n${passed} tests passed`);
